@@ -6,6 +6,7 @@ import { translator } from "@/lib/i18n";
 import { buildNav } from "@/lib/site";
 import BackToTop from "./BackToTop";
 import CtaBand from "./CtaBand";
+import LiveCheck from "./LiveCheck";
 import PageCurtain from "./PageCurtain";
 import SiteFooter from "./SiteFooter";
 import SiteHeader from "./SiteHeader";
@@ -26,7 +27,7 @@ export async function rootMetadata(lang) {
 
 /** The frame around every page. app/(ta)/layout.js and app/en/layout.js use it, each with its language. */
 export default async function RootLayout({ lang, children }) {
-  const { church, branches, schedule } = await getContent(lang);
+  const { church, branches, schedule, liveKey } = await getContent(lang);
   // overflow-x-clip on both html and body: only then does body clip the sideways reveal animations itself
   return (
     <html lang={lang} data-scroll-behavior="smooth" className={`${fonts} overflow-x-clip`}>
@@ -40,6 +41,7 @@ export default async function RootLayout({ lang, children }) {
           <BackToTop />
           <WorshipTimesPanel schedule={schedule} />
           <PageCurtain />
+          <LiveCheck shown={liveKey} />
         </LangProvider>
       </body>
     </html>
