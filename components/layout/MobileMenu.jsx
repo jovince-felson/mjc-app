@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useT } from "@/components/LangProvider";
 import Button from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
@@ -14,13 +14,19 @@ const label = "flex items-baseline gap-4 text-[22px] font-bold sm:text-[28px]";
 /** Full-screen menu that opens as a circle from the menu button. */
 export default function MobileMenu({ nav, open, onClose, path }) {
   const t = useT();
+  const [expanded, setExpanded] = useState(null); // href of the item whose links are shown
+
+  const close = useCallback(() => {
+    setExpanded(null);
+    onClose();
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
-    const onKeyDown = (e) => e.key === "Escape" && onClose();
+    const onKeyDown = (e) => e.key === "Escape" && close();
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  }, [open, close]);
 
   return (
     <div
@@ -34,7 +40,7 @@ export default function MobileMenu({ nav, open, onClose, path }) {
         <button
           type="button"
           aria-label="Close"
-          onClick={onClose}
+          onClick={close}
           className="absolute top-6 right-6 grid size-12 place-items-center rounded-full border border-white/30"
         >
           <Icon name="close" className="size-[22px]" />
@@ -54,25 +60,41 @@ export default function MobileMenu({ nav, open, onClose, path }) {
               >
                 {item.children ? (
                   <>
-                    <span className={cn(label, active && "text-mint")}>
+                    <button
+                      type="button"
+                      aria-expanded={expanded === item.href}
+                      onClick={() => setExpanded(expanded === item.href ? null : item.href)}
+                      className={cn(label, "w-full text-left", active && "text-mint")}
+                    >
                       {number}
                       {item.label}
-                    </span>
-                    <div className="flex flex-wrap gap-x-[18px] gap-y-1.5 pt-2 pb-1 sm:pl-9">
-                      {item.children.map((link) => (
-                        <SmartLink
-                          key={link.href}
-                          href={link.href}
-                          onClick={onClose}
-                          className="py-1 text-[16px] font-medium opacity-85 hover:text-mint hover:opacity-100"
-                        >
-                          {link.label}
-                        </SmartLink>
-                      ))}
+                      <Icon
+                        name="chevronDown"
+                        className={cn("ml-auto size-6 shrink-0 self-center transition-transform duration-300", expanded === item.href && "rotate-180")}
+                      />
+                    </button>
+                    <div
+                      inert={expanded !== item.href}
+                      className={cn("grid transition-[grid-template-rows] duration-300 ease-out", expanded === item.href ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}
+                    >
+                      <ul className="min-h-0 overflow-hidden pl-8 sm:pl-9">
+                        {item.children.map((link) => (
+                          <li key={link.href} className="first:pt-2">
+                            <SmartLink
+                              href={link.href}
+                              onClick={close}
+                              aria-current={link.href === path ? "page" : undefined}
+                              className={cn("block py-2.5 text-[17px] font-medium hover:text-mint", link.href === path ? "text-mint" : "text-white/85")}
+                            >
+                              {link.label}
+                            </SmartLink>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                   </>
                 ) : (
-                  <SmartLink href={item.href} onClick={onClose} className={cn(label, active && "text-mint")}>
+                  <SmartLink href={item.href} onClick={close} className={cn(label, active && "text-mint")}>
                     {number}
                     {item.label}
                   </SmartLink>
@@ -81,7 +103,7 @@ export default function MobileMenu({ nav, open, onClose, path }) {
             );
           })}
           <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-5">
-            <Button href="/prayer" icon="arrow" onClick={onClose}>
+            <Button href="/prayer" icon="arrow" onClick={close}>
               {t("ஜெப விண்ணப்பம்", "Prayer request")}
             </Button>
             <LangSwitch className="text-[17px]" />
